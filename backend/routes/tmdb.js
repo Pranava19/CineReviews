@@ -104,7 +104,7 @@ router.get('/fullMovieDetails', async (req, res) => {
     let omdbData = null;
     if (imdbId) {
       try {
-        const omdbResponse = await axios.get('http://www.omdbapi.com/', {
+        const omdbResponse = await axios.get('https://www.omdbapi.com/', {
           params: {
             i: imdbId,
             apikey: OMDB_API_KEY,

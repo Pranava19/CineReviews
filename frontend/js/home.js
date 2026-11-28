@@ -154,7 +154,7 @@ async function loadWatchlist() {
 
     if (res.status === 401 || res.status === 403) {
       showAlert('Session expired. Please log in again.');
-      window.location.href = '/login';
+      window.location.href = 'login.html';
       return;
     }
 
@@ -181,7 +181,7 @@ async function loadFavorites() {
 
     if (res.status === 401 || res.status === 403) {
       showAlert('Session expired. Please log in again.');
-      window.location.href = '/login';
+      window.location.href = 'login.html';
       return;
     }
 

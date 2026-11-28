@@ -1,6 +1,13 @@
 const API_BASE = '';
 let currentMovieId = null;
 
+function escapeHTML(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
 function showAlert(message, type = 'info', options = {}) {
   const alertDiv = document.createElement('div');
   alertDiv.classList.add('alert', `alert-${type}`);
@@ -427,7 +434,7 @@ async function loadComments(movieId) {
       ? '<p>No comments yet.</p>'
       : comments.map(c => `
         <div class="comment">
-          <p><strong>${c.username}</strong>: ${c.text}</p>
+          <p><strong>${escapeHTML(c.username)}</strong>: ${escapeHTML(c.text)}</p>
           <p><small>${new Date(c.createdAt).toLocaleString()}</small></p>
           ${currentUserId === c.userId ? `<button onclick="deleteComment(${c.id})">Delete</button>` : ''}
         </div>`).join('');
@@ -475,12 +482,4 @@ function deleteComment(commentId) {
 // DOM Ready
 document.addEventListener("DOMContentLoaded", () => {
   loadMovieDetails();
-  document.getElementById('post-comment-button')?.addEventListener('click', () => {
-    const commentText = document.getElementById('commentText').value;
-    postComment(currentMovieId, commentText);
-  });
-  document.getElementById('submit-rating-button')?.addEventListener('click', () => {
-    const ratingScore = parseFloat(document.getElementById('ratingScore').value);
-    postRating(currentMovieId, ratingScore);
-  });
 });
