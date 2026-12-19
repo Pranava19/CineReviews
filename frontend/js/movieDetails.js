@@ -80,8 +80,10 @@ async function loadMovieDetails() {
 
     if (loadingSpinner) loadingSpinner.style.display = 'none';
 
-    const imdbRating = movie.omdb?.imdbRating !== 'N/A' ? parseFloat(movie.omdb.imdbRating) : 0;
-    const imdbVotes = movie.omdb?.imdbVotes !== 'N/A' ? parseInt(movie.omdb.imdbVotes.replace(/,/g, '')) : 0;
+    const parsedImdbRating = movie.omdb?.imdbRating && movie.omdb.imdbRating !== 'N/A' ? parseFloat(movie.omdb.imdbRating) : 0;
+    const imdbRating = Number.isFinite(parsedImdbRating) ? parsedImdbRating : 0;
+    const parsedImdbVotes = movie.omdb?.imdbVotes && movie.omdb.imdbVotes !== 'N/A' ? parseInt(String(movie.omdb.imdbVotes).replace(/,/g, ''), 10) : 0;
+    const imdbVotes = Number.isFinite(parsedImdbVotes) ? parsedImdbVotes : 0;
     const tmdbRating = movie.vote_average || 0;
     const tmdbVotes = movie.vote_count || 0;
 
@@ -90,7 +92,7 @@ async function loadMovieDetails() {
     const combinedRating = totalVotes > 0 ? (totalWeightedScore / totalVotes).toFixed(1) : 'N/A';
 
     const genres = movie.omdb?.Genre || (movie.genres?.map(g => g.name).join(', ') || 'N/A');
-    const boxOffice = movie.omdb?.BoxOffice !== 'N/A' ? movie.omdb.BoxOffice : 'N/A';
+    const boxOffice = movie.omdb?.BoxOffice && movie.omdb.BoxOffice !== 'N/A' ? movie.omdb.BoxOffice : 'N/A';
 
     const castHTML = movie.cast?.length
       ? movie.cast.map(actor => `
