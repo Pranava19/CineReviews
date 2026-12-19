@@ -66,7 +66,7 @@ async function loadMovieDetails() {
     return;
   }
 
-  loadingSpinner.style.display = 'block';
+  if (loadingSpinner) loadingSpinner.style.display = 'block';
 
   try {
     const res = await fetch(`${API_BASE}/fullMovieDetails?id=${movieId}`);
@@ -78,7 +78,7 @@ async function loadMovieDetails() {
     const dbScore = parseFloat(dbData.totalScore) || 0;
     const dbCount = parseInt(dbData.count) || 0;
 
-    loadingSpinner.style.display = 'none';
+    if (loadingSpinner) loadingSpinner.style.display = 'none';
 
     const imdbRating = movie.omdb?.imdbRating !== 'N/A' ? parseFloat(movie.omdb.imdbRating) : 0;
     const imdbVotes = movie.omdb?.imdbVotes !== 'N/A' ? parseInt(movie.omdb.imdbVotes.replace(/,/g, '')) : 0;
@@ -135,8 +135,12 @@ async function loadMovieDetails() {
       <section id="rating-section">
         <h3>Rate This Movie</h3>
         <div id="user-rating-input-area">
-          <input type="number" id="ratingScore" min="0" max="10" step="0.5" placeholder="Rate 0–10">
+          <input type="number" id="ratingScore" min="1" max="10" step="0.5" placeholder="Rate 1–10">
           <button id="submit-rating-button">Submit Rating</button>
+        </div>
+        <div id="rating-display-section" style="display: none;">
+          <h4 id="user-rating-text"></h4>
+          <div id="stars-container"></div>
         </div>
       </section>
 
@@ -160,7 +164,7 @@ async function loadMovieDetails() {
     await checkFavoriteStatus(movieId);
     await checkWatchlistStatus(movieId);
     await loadComments(movieId);
-    fetchRating(movieId);
+    await fetchRating(movieId);
 
     document.getElementById('add-to-watchlist').addEventListener('click', () => addToWatchlist(currentMovieId));
     document.getElementById('add-to-favorites').addEventListener('click', () => toggleFavorite(currentMovieId));
@@ -168,10 +172,10 @@ async function loadMovieDetails() {
     // Attach rating button listener
     document.getElementById('submit-rating-button')?.addEventListener('click', () => {
       const score = parseFloat(document.getElementById('ratingScore').value);
-      if (!isNaN(score)) {
+      if (!isNaN(score) && score >= 1 && score <= 10) {
         postRating(currentMovieId, score);
       } else {
-        alert('Please enter a valid rating between 0 and 10.');
+        showAlert('Please enter a valid rating between 1 and 10.', 'warning');
       }
     });
 
@@ -188,7 +192,7 @@ async function loadMovieDetails() {
   } catch (err) {
     console.error(err);
     container.innerHTML = `<p>Error loading movie details: ${err.message}</p>`;
-    loadingSpinner.style.display = 'none';
+    if (loadingSpinner) loadingSpinner.style.display = 'none';
   }
 }
 
@@ -314,8 +318,12 @@ async function addToWatchlist(movieId) {
 
 // Rating
 function displayRating(score) {
+  const displaySection = document.getElementById('rating-display-section');
+  const ratingText = document.getElementById('user-rating-text');
   const starsContainer = document.getElementById('stars-container');
   if (!starsContainer) return;
+  if (displaySection) displaySection.style.display = 'block';
+  if (ratingText) ratingText.textContent = `Your rating: ${score}/10`;
   starsContainer.innerHTML = '';
   const full = Math.floor(score / 2);
   const half = (score / 2) % 1 >= 0.5;
@@ -326,14 +334,15 @@ function displayRating(score) {
 }
 function createStarElement(type) {
   const star = document.createElement('div');
-  star.classList.add('star', type);
+  star.classList.add('star', `star-${type}`);
+  star.textContent = '★';
   return star;
 }
 
 async function postRating(movieId, score) {
   const token = getTokenOrAlert();
-  const ratingBtn = document.getElementById('submit-rating-button');
-  if (!token || isNaN(score) || score < 0 || score > 10) return showAlert("Rating must be between 0 and 10", 'warning');
+  if (!token) return;
+  if (isNaN(score) || score < 1 || score > 10) return showAlert("Rating must be between 1 and 10", 'warning');
 
   try {
     const res = await fetch(`${API_BASE}/api/ratings`, {
@@ -345,31 +354,40 @@ async function postRating(movieId, score) {
       body: JSON.stringify({ movieId, score })
     });
 
+    const data = await res.json();
     if (res.ok) {
-      showAlert('Rating submitted!', 'info');
-      ratingBtn.disabled = true; // ✅ Disable the button
-      ratingBtn.textContent = 'Rated';
+      showAlert(data.message || 'Rating submitted!', 'info');
       await loadMovieDetails(); // refresh the view
     } else {
-      showAlert('Rating failed.', 'danger');
+      showAlert(data.error || 'Rating failed.', 'danger');
     }
   } catch (err) {
-    // showAlert('Rating error.', 'danger');
+    showAlert('Rating error.', 'danger');
   }
 }
 
 async function fetchRating(movieId) {
   try {
-    const res = await fetch(`${API_BASE}/api/ratings/${movieId}`);
+    const token = localStorage.getItem('authToken');
+    const res = await fetch(`${API_BASE}/api/ratings/${movieId}`, token
+      ? { headers: { 'Authorization': `Bearer ${token}` } }
+      : undefined
+    );
     const data = await res.json();
 
     const ratingBtn = document.getElementById('submit-rating-button');
+    const ratingInput = document.getElementById('ratingScore');
 
-    if (data.totalScore !== undefined && data.count > 0) {
-      const avg = data.totalScore / data.count;
-      displayRating(avg);
-      ratingBtn.disabled = true;
-      ratingBtn.textContent = 'Rated';
+    if (data.userScore !== null && data.userScore !== undefined) {
+      displayRating(data.userScore);
+      if (ratingInput) ratingInput.value = data.userScore;
+      if (ratingBtn) {
+        ratingBtn.disabled = false;
+        ratingBtn.textContent = 'Update Rating';
+      }
+    } else if (ratingBtn) {
+      ratingBtn.disabled = false;
+      ratingBtn.textContent = 'Submit Rating';
     }
   } catch (err) {
     console.error(err);

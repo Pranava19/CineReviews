@@ -1,4 +1,5 @@
 const express = require('express');
+const jwt = require('jsonwebtoken');
 const authenticateToken = require('../middleware/authMiddleware');
 const Ratings = require('../models/Ratings');
 const router = express.Router();
@@ -22,9 +23,25 @@ router.get('/ratings/:movieId', async (req, res) => {
     });
 
     const { totalScore, count } = result[0];
+    let userScore = null;
+    const token = req.headers['authorization']?.split(' ')[1];
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, process.env.SECRET_KEY);
+        const userRating = await Ratings.findOne({
+          where: { movieId, userId: decoded.userId },
+          attributes: ['score'],
+        });
+        if (userRating) userScore = userRating.score;
+      } catch (tokenErr) {
+        // Ignore invalid/expired token; public stats remain accessible with userScore: null
+      }
+    }
+
     res.json({
       totalScore: parseFloat(totalScore) || 0,
-      count: parseInt(count) || 0
+      count: parseInt(count) || 0,
+      userScore,
     });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch rating stats' });
@@ -47,7 +64,7 @@ router.post('/ratings', authenticateToken, async (req, res) => {
     const [rating, created] = await Ratings.upsert({
       userId: req.user.userId,
       movieId,
-      score,
+      score: numericScore,
     }, { returning: true });
 
     // After posting/updating the rating, fetch the updated count of ratings
