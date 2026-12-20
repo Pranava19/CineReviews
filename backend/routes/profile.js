@@ -54,18 +54,30 @@ router.put('/profile', authenticateToken, upload.single('profileImage'), async (
 
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    // Update user's profile information
-    user.username = displayName || user.username;
-    user.fullName = fullName || user.fullName;
-    user.bio = bio || user.bio;
-    user.favoriteGenre = favoriteGenre || user.favoriteGenre;
-    user.location = location || user.location;
+    // Update user's profile information (allow clearing optional fields with empty string/null)
+    if (typeof displayName === 'string' && displayName.trim() !== '') {
+      user.username = displayName.trim();
+    }
+    if (fullName !== undefined) {
+      user.fullName = typeof fullName === 'string' && fullName.trim() !== '' ? fullName.trim() : null;
+    }
+    if (bio !== undefined) {
+      user.bio = typeof bio === 'string' && bio.trim() !== '' ? bio.trim() : null;
+    }
+    if (favoriteGenre !== undefined) {
+      user.favoriteGenre = typeof favoriteGenre === 'string' && favoriteGenre.trim() !== '' ? favoriteGenre.trim() : null;
+    }
+    if (location !== undefined) {
+      user.location = typeof location === 'string' && location.trim() !== '' ? location.trim() : null;
+    }
 
-    // Ensure birthdate is valid
-    if (birthdate && !isNaN(Date.parse(birthdate))) {
-      user.birthdate = birthdate; // Only update if it's a valid date string
-    } else {
-      user.birthdate = null; // Set as null if invalid or empty
+    // Ensure birthdate is valid (only update when field is provided)
+    if (birthdate !== undefined) {
+      if (birthdate && !isNaN(Date.parse(birthdate))) {
+        user.birthdate = birthdate;
+      } else {
+        user.birthdate = null;
+      }
     }
 
     // Handle file upload if a new image is uploaded

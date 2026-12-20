@@ -6,11 +6,27 @@ require('dotenv').config();
 
 const router = express.Router();
 
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 8;
+
 router.post('/signup', async (req, res) => {
   const { username, email, password } = req.body;
+  const trimmedUsername = typeof username === 'string' ? username.trim() : '';
+  const trimmedEmail = typeof email === 'string' ? email.trim() : '';
+
+  if (!trimmedUsername) {
+    return res.status(400).json({ error: 'Username is required' });
+  }
+  if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
+    return res.status(400).json({ error: 'Invalid email format' });
+  }
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` });
+  }
+
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = await User.create({ username, email, password: hashedPassword });
+    const newUser = await User.create({ username: trimmedUsername, email: trimmedEmail, password: hashedPassword });
     const token = jwt.sign({ userId: newUser.id }, process.env.SECRET_KEY, { expiresIn: '1h' });
     res.status(201).json({ message: 'User created', token });
   } catch (err) {
