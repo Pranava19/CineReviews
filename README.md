@@ -181,4 +181,4 @@ CineReviews is configured for single-service deployment on **Render**:
 
 ## 📜 License
 
-Distributed under the MIT License.
+Distributed under the MIT License. See [LICENSE](./LICENSE) for details.
